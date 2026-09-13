@@ -160,12 +160,6 @@ jobs:
       - name: Run frontend checks
         run: pnpm --dir frontend check
 
-      - name: Run production browser tests
-        run: |
-          pnpm --dir frontend exec playwright install msedge
-          pnpm --dir frontend build
-          pnpm --dir frontend test:browser
-
       - name: Run Rust tests
         run: cargo test --workspace --locked
 
@@ -221,6 +215,14 @@ jobs:
 
       - name: Test native rendering and window closing
         run: node frontend/scripts/smoke-windows.mjs
+
+      # Installing Edge can change the runner's WebView2 startup environment.
+      # Exercise the native app first, as on a fresh Windows smoke-test runner.
+      - name: Run production browser tests
+        run: |
+          pnpm --dir frontend exec playwright install msedge
+          pnpm --dir frontend build
+          pnpm --dir frontend test:browser
 
       - name: Upload native smoke diagnostics
         if: failure()
