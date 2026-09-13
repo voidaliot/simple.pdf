@@ -324,6 +324,17 @@ jobs:
           $notes.Trim() | Set-Content -LiteralPath $notesPath -Encoding utf8
           "RELEASE_NOTES=$notesPath" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+      # Keep verified packages recoverable if the release API or upload fails.
+      - name: Preserve verified release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets-${{ env.RELEASE_TAG }}-${{ github.run_id }}
+          path: |
+            ${{ env.INSTALLER_ASSET }}
+            ${{ env.PORTABLE_ASSET }}
+            ${{ env.RELEASE_NOTES }}
+          if-no-files-found: error
+
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
