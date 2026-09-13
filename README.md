@@ -7,7 +7,7 @@ A fast, small-footprint, modern PDF reader for Windows with annotations, AcroFor
 
 ## Status
 
-Current release: 1.4.1. See [requirements.md](requirements.md) for the authoritative feature list and current implementation status, and [CHANGELOG.md](CHANGELOG.md) for release notes.
+Current release: 1.4.2. See [requirements.md](requirements.md) for the authoritative feature list and current implementation status, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Design goals
 

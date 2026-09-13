@@ -17,6 +17,7 @@
     addStrikeoutAnnotation,
     addTextAnnotation,
     addPageText,
+    updatePageText,
     addInkAnnotation,
     removeAnnotation,
     undoAnnotation,
@@ -419,7 +420,7 @@
   let activeTool = $state<AnnotTool>("none");
   let textDraft = $state("");
   let textSize = $state(12);
-  let textPlacement = $state<{ page: number; left: number; top: number } | null>(null);
+  let textPlacement = $state<{ page: number; left: number; top: number; index?: number } | null>(null);
   let textSaving = $state(false);
   let printing = $state(false);
   let printPage = $state(0);
@@ -440,13 +441,34 @@
     const placement = textPlacement;
     textSaving = true;
     try {
-      await addPageText(docId, placement.page, placement.left, placement.top, textDraft, textSize);
+      if (placement.index === undefined) {
+        await addPageText(docId, placement.page, placement.left, placement.top, textDraft, textSize);
+      } else {
+        await updatePageText(docId, placement.page, placement.index, placement.left, placement.top, textDraft, textSize);
+      }
+      activeTool = "none";
       tabs.markDirty(tab.id, true);
       await refreshAnnotations(placement.page);
       textPlacement = null;
       textDraft = "";
     } catch (error) { notifications.error(error); }
     finally { textSaving = false; }
+  }
+
+  function editTextBox(page: number, ann: Annotation) {
+    if (textSaving) return;
+    activeTool = "none";
+    textPlacement = { page, left: ann.rect.left, top: ann.rect.top, index: ann.index };
+    textDraft = ann.contents ?? "";
+    textSize = Number(ann.author?.split(":").at(-1)) || 12;
+  }
+
+  async function moveTextBox(page: number, ann: Annotation, left: number, top: number) {
+    if (textSaving || textPlacement) return;
+    textSaving = true;
+    try {
+      await editAnnotation(page, () => updatePageText(docId, page, ann.index, left, top, ann.contents ?? "", Number(ann.author?.split(":").at(-1)) || 12));
+    } finally { textSaving = false; }
   }
 
   let markupOpen = $state(false);
@@ -1312,9 +1334,9 @@
         title="Comments"
         aria-label="Toggle comments"
       ><Icon name="comments" /></button>
-      <button class:active={formsEnabled} onclick={() => { formsEnabled = !formsEnabled; activeTool = "none"; }} title="Edit form fields" aria-label="Edit form fields" aria-pressed={formsEnabled}>Form</button>
-      <button class:active={activeTool === "freetext"} onclick={() => chooseTool("freetext")} title="Place text on a page" aria-label="Add text" aria-pressed={activeTool === "freetext"}>Text</button>
-      <button onclick={handlePrint} disabled={printing} title="Print (Ctrl+P)" aria-label="Print document">{printing ? `${printPage}/${vstore.pageSizes.length}` : "Print"}</button>
+      <button class:active={formsEnabled} onclick={() => { formsEnabled = !formsEnabled; activeTool = "none"; }} title="Edit form fields" aria-label="Edit form fields" aria-pressed={formsEnabled}><Icon name="form" /></button>
+      <button class:active={activeTool === "freetext"} onclick={() => chooseTool("freetext")} title="Place text on a page" aria-label="Add text" aria-pressed={activeTool === "freetext"}><Icon name="text-box" /></button>
+      <button onclick={handlePrint} disabled={printing} title={printing ? `Preparing page ${printPage}/${vstore.pageSizes.length}` : "Print (Ctrl+P)"} aria-label="Print document"><Icon name="print" /></button>
       <button onclick={() => { signOpen = true; }} title="Sign" aria-label="Sign document"><Icon name="signature" /></button>
       <button
         onclick={handleSave}
@@ -1333,7 +1355,16 @@
     <form class="text-editor" aria-label="Add page text" onsubmit={(event) => { event.preventDefault(); void commitText(); }}>
       <label>Text <textarea bind:value={textDraft} disabled={textSaving} rows="3" required aria-label="Page text"></textarea></label>
       <label>Size <input type="number" min="6" max="72" bind:value={textSize} disabled={textSaving} required aria-label="Text size" /> pt</label>
-      <button type="submit" disabled={textSaving || !textDraft.trim()}>Add to page</button>
+      <button type="submit" disabled={textSaving || !textDraft.trim()}>{textPlacement.index === undefined ? "Add to page" : "Save text"}</button>
+      {#if textPlacement.index !== undefined}
+        <button type="button" disabled={textSaving} onclick={async () => {
+          if (!textPlacement || textPlacement.index === undefined) return;
+          const placement = textPlacement;
+          textSaving = true;
+          try { await handleDeleteAnnotation(placement.page, placement.index!); textPlacement = null; }
+          finally { textSaving = false; }
+        }}>Delete text box</button>
+      {/if}
       <button type="button" disabled={textSaving} onclick={() => { textPlacement = null; }}>Cancel</button>
     </form>
   {/if}
@@ -1450,6 +1481,8 @@
                       onTextSelected={(rects) => handleTextSelection(i, rects)}
                       onInkStroke={(paths) => handleInkStroke(i, paths)}
                       onDeleteAnnotation={(idx) => handleDeleteAnnotation(i, idx)}
+                      onEditText={(ann) => editTextBox(i, ann)}
+                      onMoveText={(ann, left, top) => moveTextBox(i, ann, left, top)}
                       onLinkActivate={handleLinkTarget}
                       onFieldText={(annotIdx, val) => handleFieldText(i, annotIdx, val)}
                       onFieldChecked={(annotIdx, val) => handleFieldChecked(i, annotIdx, val)}
@@ -1550,9 +1583,9 @@
 {/if}
 
 <style>
-  .text-editor { display:flex; gap:12px; align-items:center; padding:12px; background:var(--bg-elev); }
+  .text-editor { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:12px; background:var(--bg-elev); }
   .text-editor label { display:flex; gap:6px; align-items:center; }
-  .text-editor textarea { width:300px; }
+  .text-editor textarea { width: min(300px, 65vw); }
   .text-editor input { width:60px; }
   .viewer {
     position: relative; display: flex; flex-direction: column;
@@ -1566,18 +1599,18 @@
 
   /* ── Compact reader toolbar ── */
   .toolbar {
-    z-index: 40; display: grid; grid-template-columns: minmax(90px, 1fr) auto minmax(260px, 1fr);
+    z-index: 40; display: flex; flex-wrap: wrap;
     align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px;
     flex-shrink: 0; background: color-mix(in srgb, var(--bg-elev) 94%, transparent);
     border-bottom: 1px solid var(--border-subtle); box-shadow: var(--shadow-chrome);
   }
 
-  .toolbar-left { display: flex; min-width: 0; justify-content: flex-start; }
-  .toolbar-center { display: flex; align-items: center; justify-content: center; gap: 6px; }
-  .toolbar-right { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
+  .toolbar-left { flex: 1 0 auto; display: flex; min-width: 0; justify-content: flex-start; }
+  .toolbar-center { max-width: 100%; flex: 0 1 auto; flex-wrap: wrap; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .toolbar-right { max-width: 100%; flex: 1 1 auto; flex-wrap: wrap; display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
 
   .control-group {
-    display: inline-flex; align-items: center; gap: 2px; min-height: 34px; padding: 2px;
+    display: inline-flex; flex-shrink: 0; align-items: center; gap: 2px; min-height: 34px; padding: 2px;
     border: 1px solid var(--border-subtle); border-radius: 9px; background: var(--control-bg);
   }
 
@@ -1746,7 +1779,7 @@
   .sidebar-author { margin: 3px 0 0; color: var(--fg-muted); font-size: 10px; }
 
   @media (max-width: 900px) {
-    .toolbar { grid-template-columns: auto 1fr auto; gap: 6px; }
+    .toolbar { gap: 6px; }
     .button-label { display: none; }
     .markup-menu > button { width: 30px; padding: 0; }
   }

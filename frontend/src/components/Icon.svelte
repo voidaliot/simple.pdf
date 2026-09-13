@@ -24,7 +24,10 @@
     | "comments"
     | "outline"
     | "signature"
-    | "save";
+    | "save"
+    | "form"
+    | "text-box"
+    | "print";
 
   interface Props {
     name: IconName;
@@ -112,6 +115,14 @@
   {:else if name === "signature"}
     <path d="M3 17c3.2-6.8 5.5-10.2 7-10.2 2.4 0-1.2 9.2.8 9.2 1.3 0 2.2-3 3.4-3 1 0 .8 3 2 3 1.1 0 1.7-1.8 2.7-1.8.7 0 1.1.7 1.1 1.6" />
     <path d="M3 21h18" />
+  {:else if name === "form"}
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <path d="M8 7h8M8 12h2M8 17h2" /><path d="m13 12 1 1 3-3m-4 7 1 1 3-3" />
+  {:else if name === "text-box"}
+    <rect x="3" y="4" width="18" height="16" rx="1" />
+    <path d="M8 8h8M12 8v8M10 16h4" />
+  {:else if name === "print"}
+    <path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7zM17 11h.01" />
   {:else if name === "save"}
     <path d="M4 3h13l3 3v15H4z" />
     <path d="M8 3v6h8V3M8 21v-7h8v7" />

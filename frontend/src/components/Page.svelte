@@ -69,6 +69,8 @@
     onPageClick?: (left: number, top: number) => void;
     onTextSelected?: (rects: AnnRect[]) => void;
     onInkStroke?: (paths: [number, number][][]) => void;
+    onEditText?: (ann: Annotation) => void;
+    onMoveText?: (ann: Annotation, left: number, top: number) => void;
     onDeleteAnnotation?: (annotIndex: number) => void;
     onLinkActivate?: (target: LinkTarget) => void;
     onFieldText?: (annotIndex: number, value: string) => void;
@@ -91,9 +93,49 @@
     inkColor = [255, 0, 0],
     inkWidth = 2,
     onPageClick, onTextSelected, onInkStroke, onDeleteAnnotation,
-    onLinkActivate,
+    onLinkActivate, onEditText, onMoveText,
     onFieldText, onFieldChecked, onPushButton,
   }: Props = $props();
+
+  let textDrag: { index: number; x: number; y: number; left: number; top: number } | null = null;
+
+  function isTextBox(ann: Annotation) {
+    return ann.author?.startsWith("simple.pdf:text:") ?? false;
+  }
+
+  function startTextDrag(event: PointerEvent, ann: Annotation) {
+    if (!isTextBox(ann) || event.button !== 0) return;
+    event.stopPropagation();
+    const target = event.currentTarget as HTMLButtonElement;
+    target.setPointerCapture(event.pointerId);
+    textDrag = { index: ann.index, x: event.clientX, y: event.clientY, left: ann.rect.left, top: ann.rect.top };
+  }
+
+  function textDragPosition(event: PointerEvent, ann: Annotation) {
+    const radians = rotation * Math.PI / 180;
+    const dx = event.clientX - textDrag!.x;
+    const dy = event.clientY - textDrag!.y;
+    return {
+      left: Math.max(0, Math.min(1 - ann.rect.width, textDrag!.left + (dx * Math.cos(radians) + dy * Math.sin(radians)) / cssW)),
+      top: Math.max(0, Math.min(1 - ann.rect.height, textDrag!.top + (-dx * Math.sin(radians) + dy * Math.cos(radians)) / cssH)),
+    };
+  }
+
+  function moveTextDrag(event: PointerEvent, ann: Annotation) {
+    if (textDrag?.index !== ann.index) return;
+    const position = textDragPosition(event, ann);
+    const target = event.currentTarget as HTMLButtonElement;
+    target.style.transform = `translate(${(position.left - ann.rect.left) * cssW}px, ${(position.top - ann.rect.top) * cssH}px)`;
+  }
+
+  function finishTextDrag(event: PointerEvent, ann: Annotation, cancel = false) {
+    if (textDrag?.index !== ann.index) return;
+    const position = textDragPosition(event, ann);
+    const moved = Math.hypot(event.clientX - textDrag.x, event.clientY - textDrag.y) > 3;
+    textDrag = null;
+    (event.currentTarget as HTMLButtonElement).style.transform = "";
+    if (!cancel && moved) onMoveText?.(ann, position.left, position.top);
+  }
 
   interface RenderPlanResult {
     plan?: TiledRenderPlan;
@@ -676,6 +718,7 @@
             <button
               type="button"
               class="annot-rect"
+              class:text-box={isTextBox(ann)}
               class:annot-link={ann.kind === "link" && ann.link_target !== null}
               style:left="{ann.rect.left * cssW}px"
               style:top="{ann.rect.top * cssH}px"
@@ -688,16 +731,24 @@
               onclick={() => {
                 if (ann.kind === "link" && ann.link_target) onLinkActivate?.(ann.link_target);
               }}
+              onpointerdown={(event) => startTextDrag(event, ann)}
+              onpointermove={(event) => moveTextDrag(event, ann)}
+              onpointerup={(event) => finishTextDrag(event, ann)}
+              onpointercancel={(event) => finishTextDrag(event, ann, true)}
               ondblclick={() => {
+                if (isTextBox(ann)) { onEditText?.(ann); return; }
                 if (ann.kind !== "link") onDeleteAnnotation?.(ann.index);
               }}
               onkeydown={(e) => {
+                if (isTextBox(ann) && (e.key === "Enter" || e.key === "F2")) {
+                  e.preventDefault(); e.stopPropagation(); onEditText?.(ann); return;
+                }
                 if (ann.kind !== "link" && e.key === "Delete") {
                   onDeleteAnnotation?.(ann.index);
                 }
               }}
             >
-              {#if ann.contents}<div class="sticky-popup">{ann.contents}</div>{/if}
+              {#if ann.contents}<div class="sticky-popup">{isTextBox(ann) ? "Drag to move; double-click to edit; Delete to remove" : ann.contents}</div>{/if}
             </button>
           {/if}
         {/each}
@@ -947,12 +998,14 @@
   .error-overlay button:hover { border-color: var(--accent); }
 
   /* Transparent annotation interaction layer; PDFium paints appearances. */
-  .annot-layer { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
+  .annot-layer { position: absolute; z-index: 4; inset: 0; overflow: hidden; pointer-events: none; }
   .annot-rect {
     position: absolute; border-radius: 2px;
     pointer-events: auto; cursor: default; background: transparent;
     border: 0; padding: 0; color: inherit; font: inherit; text-align: left;
   }
+  .text-box { cursor: move; touch-action: none; min-width: 12px; min-height: 12px; }
+  .text-box:hover, .text-box:focus { outline: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
   .annot-link { cursor: pointer; }
   .annot-link:hover { background: rgba(65, 135, 245, 0.08); }
   .annot-rect:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent); }

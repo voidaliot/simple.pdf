@@ -379,3 +379,7 @@ export async function configurePdfAssociation(): Promise<void> {
 export async function downloadUrlToTemp(url: string): Promise<string> {
   return invoke<string>("download_url_to_temp", { url });
 }
+
+export async function updatePageText(id: string, pageIndex: number, annotIndex: number, left: number, top: number, contents: string, fontSize: number): Promise<number> {
+  return invoke<number>("update_page_text", { id, pageIndex, annotIndex, left, top, contents, fontSize });
+}

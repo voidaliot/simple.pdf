@@ -10,7 +10,7 @@ on:
       tag:
         description: Existing release tag to build and publish
         required: true
-        default: "v1.4.1"
+        default: "v1.4.2"
         type: string
       replace_published:
         description: Replace the assets and notes of an existing public release

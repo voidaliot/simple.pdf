@@ -326,6 +326,7 @@ impl Document {
                     PdfPoints::new(right),
                 ))?;
                 stamp.set_contents(contents)?;
+                stamp.set_creator(&format!("simple.pdf:text:{font_size}"))?;
                 stamp.set_is_printed(true)?;
                 for object in objects {
                     stamp.objects_mut().add_text_object(object)?;
@@ -689,6 +690,12 @@ mod tests {
                 .contents
                 .as_deref(),
             Some("Hello world\nSecond line")
+        );
+        assert_eq!(
+            document.page_annotations(0).unwrap()[index as usize]
+                .author
+                .as_deref(),
+            Some("simple.pdf:text:14")
         );
         document.remove_annotation(0, index).unwrap();
         assert_eq!(document.render_page_raw(request()).unwrap().rgba, blank);

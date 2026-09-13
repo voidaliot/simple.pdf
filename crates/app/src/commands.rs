@@ -391,6 +391,48 @@ pub async fn add_page_text(
 }
 
 #[tauri::command]
+pub async fn update_page_text(
+    id: String,
+    page_index: u32,
+    annot_index: u32,
+    left: f32,
+    top: f32,
+    contents: String,
+    font_size: f32,
+    state: State<'_, AppState>,
+) -> Result<u32, String> {
+    with_annotation_history(&id, &state, move |doc, history| {
+        let annotations = doc
+            .page_annotations(page_index)
+            .map_err(|e| e.to_string())?;
+        let original = annotations
+            .iter()
+            .find(|a| a.index == annot_index)
+            .ok_or("Text box no longer exists")?;
+        if !original
+            .author
+            .as_deref()
+            .unwrap_or_default()
+            .starts_with("simple.pdf:text:")
+        {
+            return Err("This annotation is not an editable text box".into());
+        }
+        // Validate and build the replacement before removing the original.
+        let index = doc
+            .add_page_text(page_index, left, top, &contents, font_size)
+            .map_err(|e| e.to_string())?;
+        if let Err(error) = doc.remove_annotation(page_index, annot_index) {
+            let _ = doc.remove_annotation(page_index, index);
+            return Err(error.to_string());
+        }
+        history.removed(page_index, annot_index);
+        history.record(page_index, index - 1);
+        Ok(index - 1)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn add_ink_annotation(
     id: String,
     page_index: u32,

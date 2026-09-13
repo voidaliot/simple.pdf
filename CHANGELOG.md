@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.2 - 2026-09-13
+
+- Add icons for the Form, Text, and Print toolbar buttons.
+- Make newly added text boxes movable, editable, and deletable, including after saving and reopening the PDF. Drag to move, double-click to edit, or press Delete to remove a text box.
+- Wrap toolbar controls at narrow window widths to prevent overlapping icons.
+- Keep text boxes accessible above form fields and support dragging on rotated pages.
+
 ## 1.4.1 — 2026-09-13
 
 - Fix the app becoming unresponsive when zoom or display scaling switches pages to tiled rendering.

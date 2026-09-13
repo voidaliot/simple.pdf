@@ -67,6 +67,7 @@ fn main() {
             commands::add_strikeout_annotation,
             commands::add_text_annotation,
             commands::add_page_text,
+            commands::update_page_text,
             commands::add_ink_annotation,
             commands::remove_annotation,
             commands::undo_annotation,
