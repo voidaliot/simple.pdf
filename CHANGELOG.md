@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1 — 2026-09-13
+
+- Fix the app becoming unresponsive when zoom or display scaling switches pages to tiled rendering.
+- Keep page geometry updating correctly when zoom changes remove old tiles, and add regression coverage for high-DPI zoom, scrolling, and tile render retries.
+
 ## 1.4.0 — 2026-09-09
 
 - Replace the initial 1.4.0 build with a PDF-only release. Remove experimental Mermaid, PlantUML, and Markdown support, their bundled dependencies, preview controls, and file associations.

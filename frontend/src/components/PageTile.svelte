@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import {
     requestPageFrame,
     type PageFrame,
@@ -48,6 +48,7 @@
   let hasContent = $state(false);
   let generation = 0;
   let lastPaintedKey = "";
+  let lastTileIdentity = "";
   const rasterIdentity = $derived(renderRasterIdentity(scale, fullWidth, fullHeight));
   const tileIdentity = $derived(
     `${rasterIdentity}:${tile.x},${tile.y},${tile.width},${tile.height}`,
@@ -77,7 +78,9 @@
   }
 
   onDestroy(() => {
-    onRenderError?.(tileIdentity, "");
+    // Use the identity this tile actually rendered. Its reactive props may
+    // already refer to the replacement raster while the old tile is removed.
+    if (lastTileIdentity) onRenderError?.(lastTileIdentity, "");
     releaseCanvas();
   });
 
@@ -86,6 +89,7 @@
     if (!canvas) return;
 
     const region = tile;
+    lastTileIdentity = tileIdentity;
     const key = [
       docId,
       pageIndex,
@@ -98,7 +102,10 @@
     // but clear defensively before every replacement request as well. Do not
     // read `hasContent` here: doing so would make paint state an effect input.
     releaseCanvas();
-    onRenderError?.(tileIdentity, "");
+    // Error reporting reads and updates the parent's shared error map. Keep
+    // those reads out of this effect's dependencies so tiles cannot restart
+    // each other's renders (or their own) when an error is cleared.
+    untrack(() => onRenderError?.(tileIdentity, ""));
 
     const requestPriority = priority ? 0 : 1;
     const currentGeneration = ++generation;

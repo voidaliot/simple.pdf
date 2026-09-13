@@ -195,6 +195,7 @@
   const displayedRenderError = $derived(planError || renderError || tileRenderError);
 
   function handleTileRenderError(tileIdentity: string, message: string) {
+    if ((tileErrors.get(tileIdentity) ?? "") === message) return;
     const next = new Map(tileErrors);
     if (message) next.set(tileIdentity, message);
     else next.delete(tileIdentity);
