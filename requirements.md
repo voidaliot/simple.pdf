@@ -20,6 +20,8 @@ Each requirement has a stable ID (`<CATEGORY>-<AREA>-<NN>`). IDs never change on
 - [ ] **FR-VIEW-06** — Rotate current page 90° / 180° / 270° for viewing (does not modify the PDF).
 
 
+- [x] **FR-VIEW-07** — Switch explicitly between single-page and two-page side-by-side layouts. Fit width and Fit page fit the full spread, odd final pages remain visible, and the last selected layout is remembered for new documents and application restarts. Already open documents retain independent state.
+
 ## 2. Functional — Tabs & Home (FR-TAB, FR-HOME)
 
 - [x] **FR-TAB-01** — Browser-style tab bar at the top; each open PDF gets a tab; `+` button opens a home tab.

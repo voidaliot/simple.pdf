@@ -2,6 +2,8 @@ import type { PageSize } from "../lib/ipc";
 import { clearDocumentFrames } from "../lib/pageRenderCache";
 import {
   fittedZoomForSpread,
+  PAGE_LAYOUT_STORAGE_KEY,
+  parsePageLayout,
   spreadExtentForPage,
   type PageLayout,
   type Rotation,
@@ -42,6 +44,14 @@ function clampFitZoom(value: number): number {
   return Math.max(MIN_FIT_ZOOM, Math.min(MAX_ZOOM, value));
 }
 
+function readPageLayoutPreference(): PageLayout {
+  try {
+    return parsePageLayout(localStorage.getItem(PAGE_LAYOUT_STORAGE_KEY));
+  } catch {
+    return "single";
+  }
+}
+
 function buildViewerStore(docId: string) {
   let zoom = $state(1.0);
   let zoomMode = $state<ZoomMode>("fit-width");
@@ -50,7 +60,7 @@ function buildViewerStore(docId: string) {
   let containerWidth = $state(800);
   let containerHeight = $state(600);
   let rotation = $state<Rotation>(0);
-  let pageLayout = $state<PageLayout>("single");
+  let pageLayout = $state<PageLayout>(readPageLayoutPreference());
   let scrollLeft = $state(0);
   let scrollTop = $state(0);
 
@@ -98,7 +108,13 @@ function buildViewerStore(docId: string) {
   function zoomOut() { setZoom(snapZoomDown(effectiveZoom)); }
 
   function setZoomMode(m: ZoomMode) { zoomMode = m; }
-  function setPageLayout(layout: PageLayout) { pageLayout = layout; }
+  function setPageLayout(layout: PageLayout) {
+    pageLayout = layout;
+    // The chosen layout becomes the default for subsequent documents. Already
+    // open tabs retain their independent viewer state.
+    try { localStorage.setItem(PAGE_LAYOUT_STORAGE_KEY, layout); }
+    catch { /* The layout still works when storage is disabled. */ }
+  }
   function setCurrentPage(p: number) { currentPage = p; }
   function setPageSizes(sizes: PageSize[]) { pageSizes = sizes; }
   function setContainerSize(width: number, height: number) {

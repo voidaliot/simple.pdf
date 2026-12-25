@@ -1,6 +1,13 @@
 export type PageLayout = "single" | "dual";
 export type Rotation = 0 | 90 | 180 | 270;
 
+export const PAGE_LAYOUT_STORAGE_KEY = "simplepdf:page-layout";
+
+/** Unknown or missing preferences always fall back to the original single-page view. */
+export function parsePageLayout(value: string | null): PageLayout {
+  return value === "dual" ? "dual" : "single";
+}
+
 export interface LayoutPageSize {
   width: number;
   height: number;

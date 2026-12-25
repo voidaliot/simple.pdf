@@ -7,7 +7,11 @@ A fast, small-footprint, modern PDF reader for Windows with annotations, AcroFor
 
 ## Status
 
-Current release: 1.4.2. See [requirements.md](requirements.md) for the authoritative feature list and current implementation status, and [CHANGELOG.md](CHANGELOG.md) for release notes.
+Current release: 1.4.3. See [requirements.md](requirements.md) for the authoritative feature list and current implementation status, and [CHANGELOG.md](CHANGELOG.md) for release notes.
+
+## Viewing two pages
+
+Open a PDF, then select **Two pages** in the viewer toolbar to display consecutive pages side by side. **Single** returns to the vertical layout. Fit width and Fit page fit the complete spread, and the last chosen layout is remembered for newly opened PDFs and app restarts.
 
 ## Design goals
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.3 - 2026-12-25
+
+- Make single-page and two-page side-by-side viewing explicit with labeled toolbar controls.
+- Remember the last selected page layout for new PDFs and app restarts while preserving the state of open tabs.
+- Add browser regression coverage for side-by-side geometry, fit presets, odd-page documents, switching layouts and remembered preferences.
+
 ## 1.4.2 - 2026-09-13
 
 - Add icons for the Form, Text, and Print toolbar buttons.
