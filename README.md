@@ -2,6 +2,8 @@
 
 A fast, small-footprint, modern PDF reader for Windows with annotations, AcroForms, and drawn signatures.
 
+[Website](https://voidaliot.github.io/simple.pdf/) · [Download latest release](https://github.com/voidaliot/simple.pdf/releases/latest)
+
 <img width="1201" height="1550" alt="image" src="https://github.com/user-attachments/assets/b75c0cf1-97a9-42d9-9064-2d1370788953" />
 
 
