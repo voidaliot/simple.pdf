@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   fittedZoomForSpread,
+  parsePageLayout,
   selectPageAtVerticalProbe,
   spreadExtentForPage,
   spreadStartForPage,
@@ -98,4 +99,12 @@ test("page selection uses a deterministic lower-index fallback and nearest row",
   assert.equal(selectPageAtVerticalProbe(candidates, 1_100, 0), 2);
   assert.equal(selectPageAtVerticalProbe(candidates, 850, 0), 0);
   assert.equal(selectPageAtVerticalProbe([], 300, 0), undefined);
+});
+
+
+test("validates the remembered page layout and falls back to single", () => {
+  assert.equal(parsePageLayout("dual"), "dual");
+  assert.equal(parsePageLayout("single"), "single");
+  assert.equal(parsePageLayout(null), "single");
+  assert.equal(parsePageLayout("unknown"), "single");
 });

@@ -3,7 +3,7 @@
   import { notifications } from "../stores/notifications.svelte";
   import type { Tab } from "../stores/tabs.svelte";
   import { tabs } from "../stores/tabs.svelte";
-  import { createViewerStore, CSS_PIXELS_PER_POINT } from "../stores/viewer.svelte";
+  import { createViewerStore, CSS_PIXELS_PER_POINT, type PageLayout } from "../stores/viewer.svelte";
   import {
     getPageSizes,
     getPageTextSpans,
@@ -1064,9 +1064,9 @@
   async function fitPage() { await queueZoomAnchor(() => vstore.setZoomMode("fit-page"), undefined, undefined, "page"); }
   async function rotateLeft() { await queueZoomAnchor(() => vstore.rotateCcw()); }
   async function rotateRight() { await queueZoomAnchor(() => vstore.rotateCw()); }
-  async function toggleDualPage() {
+  async function selectPageLayout(layout: PageLayout) {
     await queueZoomAnchor(
-      () => vstore.setPageLayout(vstore.pageLayout === "dual" ? "single" : "dual"),
+      () => { if (vstore.pageLayout !== layout) vstore.setPageLayout(layout); },
       undefined,
       undefined,
       "page",
@@ -1257,13 +1257,22 @@
           title="Fit page"
           aria-label="Fit page"
         ><Icon name="fit-page" /></button>
+      </div>
+      <div class="control-group layout-group" role="group" aria-label="Page layout">
+        <button
+          class:active={vstore.pageLayout === "single"}
+          onclick={() => selectPageLayout("single")}
+          title="Single-page view"
+          aria-label="Single-page view"
+          aria-pressed={vstore.pageLayout === "single"}
+        ><Icon name="single-page" /><span>Single</span></button>
         <button
           class:active={vstore.pageLayout === "dual"}
-          onclick={toggleDualPage}
+          onclick={() => selectPageLayout("dual")}
           title="Two-page view"
           aria-label="Two-page view"
           aria-pressed={vstore.pageLayout === "dual"}
-        ><Icon name="dual-page" /></button>
+        ><Icon name="dual-page" /><span>Two pages</span></button>
       </div>
     </div>
 
@@ -1640,6 +1649,8 @@
 
   .zoom-pct-btn { width: 54px !important; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--fg) !important; }
   .view-presets { margin-left: 2px; }
+  .layout-group button { width: auto; padding: 0 7px; gap: 4px; white-space: nowrap; font-size: 12px; font-weight: 550; }
+  .layout-group button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .sep { width: 1px; height: 20px; margin: 0 3px; flex-shrink: 0; background: var(--border); }
   .save-btn:not(:disabled) { color: var(--accent-strong) !important; }
 
